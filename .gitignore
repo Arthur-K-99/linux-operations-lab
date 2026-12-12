@@ -1,0 +1,51 @@
+# Private keys and certificates
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Environment and secret-bearing local configuration
+.env
+.env.*
+!.env.example
+*.vault-password*
+*.secret
+credentials/
+secrets/
+facilitator-private/
+
+# Ansible
+*.retry
+ansible/.cache/
+ansible/facts/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform/
+terraform.tfstate.d/
+crash.log
+crash.*.log
+
+# Generated evidence and logs
+artifacts/
+captures/
+*.log
+
+# Language and tool caches
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Editor, operating-system, and temporary files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

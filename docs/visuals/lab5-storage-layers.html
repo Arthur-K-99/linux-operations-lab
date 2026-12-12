@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab 5 storage layers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday learning: a study sheet for one lab session, calm and exact
+   IDEA a cross-section of the storage stack, like a core sample, every layer drawn to one 0-6 GiB scale
+   PICTURE eight layer bars that grow step by step; the gap each layer has not claimed yet is hatched magenta
+   COLOUR oxford blue ground band and bars, white panels, magenta for what just changed and unclaimed space
+   TYPE Red Hat Display for titles, Red Hat Text for body, Red Hat Mono for commands
+   LAYOUT title band, then the stack full width with step controls and the step's detail beside it; phone: stack, controls, detail */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf6);--muted:light-dark(#4a5a7d,#a9b4cf);--bar:light-dark(#0b1f4b,#8fa6d9);--track:light-dark(#eef1f7,#111d44);--line:light-dark(#d5dbe8,#24315c);--panel:light-dark(#f5f7fb,#0d1838);--hot:light-dark(#e0115f,#ff5c93);--band:#0b1f4b}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff;padding-bottom:clamp(22px,3vw,36px)}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:14px}
+h3{font-size:19px;margin-bottom:6px}
+header p{margin:12px 0 0;max-width:62ch;color:#cfd8ee;font-size:17px}
+code,.mono{font-family:"Red Hat Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+.stage{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.steps button{font:500 14px "Red Hat Text",sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.steps button:hover{border-color:var(--bar)}
+.steps button[aria-current=step]{background:var(--bar);color:var(--bg);border-color:var(--bar)}
+.steps button.host{border-style:dashed}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.scale,.row{display:grid;grid-template-columns:13.5em minmax(0,1fr) 5.2em;gap:12px;align-items:center}
+.scale{font-size:13px;color:var(--muted);margin-bottom:4px}
+.ticks{position:relative;height:18px}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ticks span:first-child{transform:none}
+.ticks span:last-child{transform:translateX(-100%)}
+.fam{font-size:13px;color:var(--muted);margin:14px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+.fam:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.row{padding:5px 0}
+.lab b{display:block;font-weight:600;font-size:15px;line-height:1.25}
+.lab small{display:block;font-size:13px;color:var(--muted);line-height:1.3}
+.track{position:relative;height:30px;background:var(--track);border-radius:4px;overflow:hidden}
+.fill,.gap,.used{position:absolute;top:0;bottom:0;left:0;transition:width .45s ease,left .45s ease,background-color .3s}
+.fill{background:var(--bar);border-radius:4px 0 0 4px}
+.gap{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hot) 55%,transparent) 0 3px,transparent 3px 8px);border:1.5px dashed var(--hot);border-left:0}
+.used{background:var(--bar)}
+.row.vg .fill{background:color-mix(in srgb,var(--bar) 30%,var(--track));border-radius:4px}
+.row.vg.hot .fill{background:color-mix(in srgb,var(--bar) 30%,var(--track))}
+.row.vg.hot .used{background:var(--hot)}
+.row.hot .fill{background:var(--hot)}
+.row.hot .lab b{color:var(--hot)}
+.val{font:500 14px "Red Hat Mono",monospace;text-align:right;white-space:nowrap}
+.row.hot .val{color:var(--hot)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:14px}
+.key i{display:inline-block;width:22px;height:12px;vertical-align:-1px;margin-right:6px;border-radius:2px}
+.k1{background:var(--bar)}.k2{background:var(--hot)}.k3{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hot) 55%,transparent) 0 3px,transparent 3px 8px);border:1.5px dashed var(--hot)}.k4{background:color-mix(in srgb,var(--bar) 30%,var(--track))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;position:sticky;top:16px}
+.card .where{font-size:13px;color:var(--muted);margin-bottom:4px}
+.card dl{margin:14px 0 0;display:grid;gap:10px}
+.card dt{font-size:13px;color:var(--muted)}
+.card dd{margin:2px 0 0}
+.card pre{margin:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 "Red Hat Mono",monospace}
+.card p{margin:12px 0 0}
+.nav{display:flex;gap:8px;margin-top:16px}
+.nav button{flex:1;min-height:44px;font:600 15px "Red Hat Text",sans-serif;border-radius:8px;border:1px solid var(--bar);background:var(--bg);color:var(--ink);cursor:pointer}
+.nav button:disabled{opacity:.4;cursor:default}
+.hint{font-size:13px;color:var(--muted);margin-top:8px}
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.way{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--bg)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;margin-bottom:10px;background:var(--bar);color:var(--bg)}
+.tag.next{background:transparent;color:var(--hot);border:1px solid var(--hot)}
+.way p{margin:8px 0 0}
+.mini{display:flex;gap:3px;height:16px;margin-top:12px}
+.mini span{border-radius:3px;background:var(--bar)}
+.mini .f{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--hot) 55%,transparent) 0 3px,transparent 3px 8px);border:1px dashed var(--hot)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 40px;padding:0;margin:0;list-style:none}
+.rules li{padding-left:18px;position:relative}
+.rules li::before{content:"";position:absolute;left:0;top:.6em;width:8px;height:8px;border-radius:2px;background:var(--hot)}
+.cheat{position:relative}
+.cheat pre{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0;font:14px/1.6 "Red Hat Mono",monospace;overflow-x:auto}
+.cheat pre .c{color:var(--muted)}
+.copy{position:absolute;top:10px;right:10px;min-height:36px;padding:0 14px;font:600 14px "Red Hat Text",sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+footer{font-size:13px;color:var(--muted)}
+@media(max-width:980px){.stage{grid-template-columns:minmax(0,1fr)}.card{position:static}}
+@media(max-width:760px){.ways{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.scale,.row{grid-template-columns:minmax(0,1fr) 4.6em;gap:4px 10px}.lab{grid-column:1/-1}.scale>span:first-child{display:none}.scale .ticks{grid-column:1}.track{grid-column:1}.ticks span:nth-child(even){display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted);font-size:12px}}
+@media(prefers-reduced-motion:reduce){.fill,.gap,.used{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Growing storage, one layer at a time</h1>
+    <p>Lab 5, session 4 part 1, on <span class="mono">linux-ops-rhel-vm-01</span>. Every layer records its own size, so each one is grown on its own, from the bottom up. Step through what you ran and watch which layer moves.</p>
+  </div>
+</header>
+
+<main>
+<section class="band" aria-labelledby="stack-h">
+  <div class="wrap stage">
+    <div>
+      <h2 id="stack-h">The stack, step by step</h2>
+      <div class="steps" id="steps" role="group" aria-label="Steps"></div>
+      <div class="scale" aria-hidden="true"><span></span><div class="ticks" id="ticks"></div><span></span></div>
+      <div id="stack"></div>
+      <div class="key">
+        <span><i class="k1"></i>Size this layer knows about</span>
+        <span><i class="k2"></i>Changed in this step</span>
+        <span><i class="k3"></i>Space below it has not claimed yet</span>
+        <span><i class="k4"></i>Free in the volume group</span>
+      </div>
+    </div>
+    <aside class="card" aria-live="polite">
+      <div class="where" id="where"></div>
+      <h3 id="title"></h3>
+      <dl>
+        <div><dt>Grow</dt><dd><pre id="cmd"></pre></dd></div>
+        <div><dt>Check</dt><dd><pre id="chk"></pre></dd></div>
+        <div><dt>What the output showed</dt><dd id="out"></dd></div>
+      </dl>
+      <p id="why"></p>
+      <div class="nav"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></div>
+      <div class="hint">Left and right arrow keys also move between steps. Dashed step buttons run on the laptop, the rest on the VM.</div>
+    </aside>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="size-h">
+  <div class="wrap">
+    <h2 id="size-h">Each layer writes down its own size</h2>
+    <p style="margin:0 0 16px;max-width:70ch">None of them watches the layer below. Growing one changes nothing above it until you grow that too, and that is deliberate: the new space below might be meant for something else, such as a second logical volume.</p>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Layer</th><th>Where its size is recorded</th><th>Grown with</th><th>Checked with</th></tr></thead>
+        <tbody id="sizes"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="ways-h">
+  <div class="wrap">
+    <h2 id="ways-h">Three ways to give <span class="mono">www</span> more space</h2>
+    <div class="ways">
+      <div class="way"><span class="tag">Done, steps 1–2</span><h3>Use free space in the volume group</h3><p>Quickest: <code>lvextend</code> then <code>xfs_growfs</code>, while mounted. Only works while <code>data</code> has free extents, which is why 2 GiB were left unused in session 2.</p><div class="mini" aria-hidden="true"><span style="flex:3"></span><span class="f" style="flex:1"></span></div></div>
+      <div class="way"><span class="tag">Done, steps 3–7</span><h3>Enlarge the disk</h3><p>The usual way on a virtual machine. Five layers below the volume group have to catch up: host file, kernel, GPT, partition, physical volume. Everything stays on one disk.</p><div class="mini" aria-hidden="true"><span style="flex:4"></span><span class="f" style="flex:2"></span></div></div>
+      <div class="way"><span class="tag">Done 7 December</span><h3>Add a second disk</h3><p><code>pvcreate</code> on its partition, then <code>vgextend data</code>. If <code>www</code> grows onto it, the volume needs both disks: lose either and it is gone. LVM adds space, not redundancy.</p><div class="mini" aria-hidden="true"><span style="flex:6"></span><span class="f" style="flex:2;margin-left:6px"></span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="rules-h">
+  <div class="wrap">
+    <h2 id="rules-h">What to remember</h2>
+    <ul class="rules">
+      <li>XFS grows while mounted but can never shrink. Grow in steps and keep free space in the volume group.</li>
+      <li>Identify the disk again before writing to it: HCTL <code>0:0:0:2</code> and the exact size, not just the name <code>sdb</code>.</li>
+      <li>When a partition grows, its start must not move. Record it in sectors before and after (<code>2048s</code>).</li>
+      <li>A grown disk keeps its backup GPT at the old end until <code>parted</code> moves it (<code>Fix</code>).</li>
+      <li><code>sudo echo 1 &gt; file</code> fails: the redirection runs in your own shell. Use <code>echo 1 | sudo tee file</code>.</li>
+      <li>A checkpoint blocks growing only the disks it covers. The lab disk was attached after <code>baseline-installed</code>.</li>
+      <li>The fstab entry names the filesystem's UUID, which growing does not change, so <code>parted</code>'s fstab reminder needed nothing.</li>
+      <li>Read the prompt before typing: <code>PS C:\…</code> is the laptop, <code>sysadmin@linux-ops-rhel-vm-01</code> is the VM.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="cheat-h">
+  <div class="wrap">
+    <h2 id="cheat-h">The whole sequence</h2>
+    <div class="cheat">
+      <button class="copy" id="copy" type="button">Copy</button>
+<pre id="seq"><span class="c"># VM: grow into free space in the volume group</span>
+sudo lvextend -L +1G data/www
+sudo lvs data; df -h /var/www/html
+sudo xfs_growfs /var/www/html
+df -h /var/www/html
+
+<span class="c"># Laptop (PowerShell): enlarge the virtual disk</span>
+Get-VM -Name $vm | Select-Object Name, State
+Get-VHD -Path "$vhd\$vm-lab-01.vhdx" | Select-Object VhdType, Size, ParentPath
+Resize-VHD -Path "$vhd\$vm-lab-01.vhdx" -SizeBytes 6GB
+
+<span class="c"># VM: let each layer catch up, bottom to top</span>
+lsblk -o NAME,HCTL,SIZE,TYPE /dev/sdb
+echo 1 | sudo tee /sys/class/block/sdb/device/rescan
+sudo parted /dev/sdb print free          <span class="c"># answer Fix</span>
+sudo parted /dev/sdb unit s print
+sudo parted /dev/sdb resizepart 1 100%
+sudo parted /dev/sdb unit s print        <span class="c"># start still 2048s</span>
+sudo pvresize /dev/sdb1
+sudo pvs /dev/sdb1; sudo vgs data
+cd /var/www/html &amp;&amp; sha256sum -c --quiet SHA256SUMS &amp;&amp; echo MANIFEST-OK</pre>
+    </div>
+    <footer style="margin-top:18px">Sizes are the ones read on 5 December 2026. LVM shows the PV and VG as just under their round sizes (<code>&lt;4.00g</code>, <code>&lt;6.00g</code>) because its metadata and whole 4 MiB extents take a little.</footer>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const MAX = 6;
+const layers = [
+  {id:'fs',  fam:'Filesystem', name:'XFS filesystem', sub:'label webdata, mounted at /var/www/html', size:[2,2,3,3,3,3,3,3], below:'lv'},
+  {id:'lv',  fam:'LVM', name:'Logical volume', sub:'www', size:[2,3,3,3,3,3,3,3]},
+  {id:'vg',  fam:'LVM', name:'Volume group', sub:'data: used by www / free', size:[4,4,4,4,4,4,4,6], approx:true, vg:true},
+  {id:'pv',  fam:'LVM', name:'Physical volume', sub:'LVM label on /dev/sdb1', size:[4,4,4,4,4,4,4,6], approx:true, below:'part'},
+  {id:'part',fam:'Block device in the VM', name:'Partition', sub:'sdb1, starts at sector 2048', size:[4,4,4,4,4,4,6,6], below:'gpt'},
+  {id:'gpt', fam:'Block device in the VM', name:'GPT usable area', sub:'backup table sits right after it', size:[4,4,4,4,4,6,6,6], below:'sdb'},
+  {id:'sdb', fam:'Block device in the VM', name:'Disk, as the kernel sees it', sub:'sdb at HCTL 0:0:0:2', size:[4,4,4,4,6,6,6,6], below:'vhd'},
+  {id:'vhd', fam:'Hyper-V host (laptop)', name:'Virtual disk file', sub:'lab-01.vhdx', size:[4,4,4,6,6,6,6,6]}
+];
+const steps = [
+  {short:'Start', where:'VM', title:'Where session 3 left it', changed:[],
+   cmd:'(nothing grown yet)', chk:'findmnt /var/www/html\nsudo vgs data; sudo lvs data',
+   out:'<code>data</code> <code>&lt;4.00g</code> with <code>&lt;2.00g</code> free; <code>www</code> 2.00g, <code>-wi-ao----</code> (active, open). Manifest OK.',
+   why:'The volume uses half the volume group. The other half was left free on purpose in session 2, ready for exactly this.'},
+  {short:'1 lvextend', where:'VM', title:'Grow the logical volume', changed:['lv','vg'],
+   cmd:'sudo lvextend -L +1G data/www', chk:'sudo lvs data; sudo vgs data\ndf -h /var/www/html',
+   out:'512 → 768 extents of 4 MiB. <code>lvs</code> 3.00g, <code>VFree</code> 1020.00m. <code>df</code> still 2.0G.',
+   why:'The volume grew, but XFS still records 2 GiB, so the top 1 GiB of the volume is space the filesystem does not use yet. -r would have done both at once; leaving it off shows the two layers.'},
+  {short:'2 xfs_growfs', where:'VM', title:'Grow the filesystem', changed:['fs'],
+   cmd:'sudo xfs_growfs /var/www/html', chk:'df -h /var/www/html',
+   out:'data blocks changed from 524288 to 786432 (× 4096 bytes = 2 → 3 GiB). <code>df</code> 3.0G. Used rose 78M → 97M: two new allocation groups, each with its own bookkeeping.',
+   why:'XFS grows while mounted, so nginx kept serving. It takes the mount point, not the device, and with no size it fills the whole volume. It can never shrink.'},
+  {short:'3 Resize-VHD', where:'Laptop, PowerShell', title:'Enlarge the virtual disk', changed:['vhd'], host:true,
+   cmd:'Resize-VHD -Path "$vhd\\$vm-lab-01.vhdx" -SizeBytes 6GB', chk:'Get-VHD -Path "$vhd\\$vm-lab-01.vhdx" |\n  Select-Object VhdType, Size, ParentPath',
+   out:'<code>Dynamic</code>, empty <code>ParentPath</code>. 4294967296 → 6442450944 bytes. <code>Get-VM</code> recorded first: Running.',
+   why:'Only the file on the laptop grew. An empty ParentPath means no checkpoint covers this disk, so baseline-installed could stay. Hyper-V grows a SCSI disk with the VM running.'},
+  {short:'4 rescan', where:'VM', title:'Make the kernel read the size again', changed:['sdb'],
+   cmd:'echo 1 | sudo tee /sys/class/block/sdb/device/rescan', chk:'lsblk -o NAME,HCTL,SIZE,TYPE /dev/sdb',
+   out:'Before: <code>sdb 0:0:0:2 4G</code>, and no capacity message in <code>dmesg</code>. After: <code>sdb 6G</code>, <code>sdb1 4G</code>.',
+   why:'The kernel keeps the size it read at boot. Writing 1 to the rescan switch makes it ask the disk again. HCTL 0:0:0:2 confirms it is still the lab disk before anything writes to it.'},
+  {short:'5 GPT Fix', where:'VM', title:'Move the backup partition table', changed:['gpt'],
+   cmd:'sudo parted /dev/sdb print free\n  Fix/Ignore? Fix', chk:'sudo parted /dev/sdb print free',
+   out:'"an extra 4194304 blocks" (× 512 bytes = 2 GiB). Free Space 4294MB–6442MB, 2149MB, after partition 1.',
+   why:'GPT keeps a backup copy in the disk\'s last sectors. After the resize it sat at the old 4 GiB end, in the middle of the disk. Fix moved it to the new end; the partition was not touched.'},
+  {short:'6 resizepart', where:'VM', title:'Grow the partition', changed:['part'],
+   cmd:'sudo parted /dev/sdb resizepart 1 100%', chk:'sudo parted /dev/sdb unit s print\nlsblk -o NAME,SIZE,TYPE /dev/sdb',
+   out:'Start <code>2048s</code> → <code>2048s</code>. End <code>8386559s</code> → <code>12582878s</code>, leaving the last 33 sectors for the backup GPT. <code>lsblk</code>: <code>sdb1 6G</code>.',
+   why:'Only the end moves; the data begins at the start, so the start must stay exactly where it was. parted told the kernel straight away, even though the partition was in use.'},
+  {short:'7 pvresize', where:'VM', title:'Tell LVM', changed:['pv','vg'],
+   cmd:'sudo pvresize /dev/sdb1', chk:'sudo pvs /dev/sdb1; sudo vgs data',
+   out:'<code>PSize &lt;4.00g</code> → <code>&lt;6.00g</code>. <code>data</code> <code>&lt;6.00g</code> with <code>&lt;3.00g</code> free: about 1 GiB left plus 2 GiB added.',
+   why:'LVM\'s label still said 4 GiB until now. The free space stays unused, for the capacity work and the second disk.'}
+];
+const sizesTable = [
+  ['Virtual disk file','The .vhdx file\'s header on the laptop','Resize-VHD','Get-VHD'],
+  ['Disk in the VM','The kernel\'s memory, read from the disk at boot','rescan','lsblk'],
+  ['Partition table','GPT header at the start, backup in the last sectors','parted → Fix','parted print free'],
+  ['Partition','Its start and end sectors in the GPT','parted resizepart','parted unit s print'],
+  ['Physical volume','LVM label and metadata on the partition','pvresize','pvs'],
+  ['Volume group','LVM metadata: the sum of its PVs','grows with its PVs, or vgextend','vgs'],
+  ['Logical volume','LVM metadata: which extents it owns','lvextend','lvs'],
+  ['Filesystem','XFS superblock: data blocks and allocation groups','xfs_growfs','df -h, xfs_info']
+];
+const byId = Object.fromEntries(layers.map(l => [l.id, l]));
+const $ = id => document.getElementById(id);
+let cur = 0;
+const pct = v => (v / MAX * 100) + '%';
+const fmt = (v, approx) => (approx ? '<' : '') + v + ' GiB';
+
+$('ticks').innerHTML = Array.from({length: MAX + 1}, (_, i) => `<span style="left:${pct(i)}">${i}${i === MAX ? ' GiB' : ''}</span>`).join('');
+$('steps').innerHTML = steps.map((s, i) => `<button type="button" data-i="${i}" class="${s.host ? 'host' : ''}">${s.short}</button>`).join('');
+$('sizes').innerHTML = sizesTable.map(r => `<tr><td data-l="Layer"><b>${r[0]}</b></td><td data-l="Recorded in">${r[1]}</td><td data-l="Grown with"><code>${r[2]}</code></td><td data-l="Checked with"><code>${r[3]}</code></td></tr>`).join('');
+
+let lastFam = '';
+$('stack').innerHTML = layers.map(l => {
+  const head = l.fam !== lastFam ? `<div class="fam">${l.fam}</div>` : '';
+  lastFam = l.fam;
+  return head + `<div class="row${l.vg ? ' vg' : ''}" id="r-${l.id}"><div class="lab"><b>${l.name}</b><small class="mono">${l.sub}</small></div><div class="track">${l.vg ? '<div class="fill"></div><div class="used"></div>' : '<div class="fill"></div><div class="gap"></div>'}</div><div class="val"></div></div>`;
+}).join('');
+
+function render() {
+  const s = steps[cur];
+  for (const l of layers) {
+    const row = $('r-' + l.id);
+    const v = l.size[cur];
+    const fill = row.querySelector('.fill');
+    fill.style.width = pct(v);
+    row.classList.toggle('hot', s.changed.includes(l.id));
+    if (l.vg) {
+      const used = byId.lv.size[cur];
+      row.querySelector('.used').style.width = pct(used);
+      row.querySelector('.val').textContent = fmt(v, true);
+      row.querySelector('.track').setAttribute('aria-label', `${fmt(v, true)}, ${used} GiB used by www`);
+    } else {
+      const b = l.below ? byId[l.below].size[cur] : v;
+      const g = row.querySelector('.gap');
+      g.style.left = pct(v);
+      g.style.width = pct(Math.max(0, b - v));
+      g.style.display = b > v ? 'block' : 'none';
+      row.querySelector('.val').textContent = fmt(v, l.approx);
+    }
+  }
+  $('where').textContent = `Step ${cur} of ${steps.length - 1} · runs on: ${s.where}`;
+  $('title').textContent = s.title;
+  $('cmd').textContent = s.cmd;
+  $('chk').textContent = s.chk;
+  $('out').innerHTML = s.out;
+  $('why').textContent = s.why;
+  $('prev').disabled = cur === 0;
+  $('next').disabled = cur === steps.length - 1;
+  for (const b of $('steps').children) b.setAttribute('aria-current', +b.dataset.i === cur ? 'step' : 'false');
+  try { localStorage.setItem('lab5-grow-step', cur); } catch (e) {}
+}
+const go = i => { cur = Math.max(0, Math.min(steps.length - 1, i)); render(); };
+$('steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+$('prev').addEventListener('click', () => go(cur - 1));
+$('next').addEventListener('click', () => go(cur + 1));
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') go(cur + 1);
+  if (e.key === 'ArrowLeft') go(cur - 1);
+});
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('seq').textContent); $('copy').textContent = 'Copied'; }
+  catch (e) { $('copy').textContent = 'Select and copy'; }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1800);
+});
+let saved = 0;
+try { saved = +localStorage.getItem('lab5-grow-step') || 0; } catch (e) {}
+go(saved);
+}
+</script>
+</body>
+</html>

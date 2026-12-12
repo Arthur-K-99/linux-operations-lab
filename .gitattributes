@@ -1,0 +1,4 @@
+# Store text with LF line endings and check it out with LF on every host,
+# so the test scripts run unchanged inside Linux guests whichever machine
+# (macOS or Windows) cloned the repository.
+* text=auto eol=lf
