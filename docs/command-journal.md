@@ -3547,3 +3547,17 @@ known Mac username path in the early history of two test scripts (26 July to
 publish decision is put to the owner. Next: the learner re-runs
 `make test-all` on the Mac; on a full pass, Labs 0, 1, 2 and 4 move to
 `reviewed` in the completion matrix.
+
+## Review Test Re-run — 2026-12-12
+
+The learner ran `git pull`, `orb start linux-ops-lab linux-ops-rhel-01` and
+`make test-all` on the Mac at about 10:37 UTC. Lab 0 17/17, Lab 1 5/5 and
+Lab 2 102/102 passed. Lab 4 failed 2 of 47: on each node, "TCP 80 listens on
+every IPv4 and IPv6 address" expected `0.0.0.0:80 [::]:80` and observed
+`[::]:80 0.0.0.0:80`, so both listeners were present in a different order.
+The comparison sorted on the Mac with a locale-dependent `sort`; the expected
+value is in byte order. The facilitator made each compared sort in
+`tests/test-lab4.sh` use `LC_ALL=C sort`, as `tests/test-lab2.sh` already
+did. Nothing on the nodes was changed. Next: `make test-lab4` again.
+- 10:53 UTC: the learner re-ran `make test-lab4` after `git pull`: 47/47.
+  Labs 0, 1, 2 and 4 moved to `reviewed`.

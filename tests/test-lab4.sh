@@ -141,7 +141,7 @@ rocky_policy() {
   on "$ROCKY" sh -c '
     for zone in lab public; do
       for item in sources services ports; do
-        echo "$zone $item=$(firewall-cmd $1 --zone=$zone --list-$item | xargs -n1 | sort | xargs)"
+        echo "$zone $item=$(firewall-cmd $1 --zone=$zone --list-$item | xargs -n1 | LC_ALL=C sort | xargs)"
       done
       echo "$zone rich rules=$(firewall-cmd $1 --zone=$zone --list-rich-rules)"
     done' sh "${1:-}" 2>/dev/null
@@ -214,9 +214,9 @@ expected_ufw_rules="$(
     "ufw allow from $lab_net4 to any port 22 proto tcp" \
     "ufw allow from $lab_net4 to any port 80 proto tcp" \
     "ufw allow from $lab_net6 to any port 22 proto tcp" \
-    "ufw allow from $lab_net6 to any port 80 proto tcp" | sort
+    "ufw allow from $lab_net6 to any port 80 proto tcp" | LC_ALL=C sort
 )"
-actual_ufw_rules="$(on "$UBUNTU" ufw show added 2>/dev/null | grep '^ufw ' | sort)"
+actual_ufw_rules="$(on "$UBUNTU" ufw show added 2>/dev/null | grep '^ufw ' | LC_ALL=C sort)"
 assert_equal "Ubuntu: ufw allows only SSH and HTTP, only from the lab networks" \
   "$expected_ufw_rules" "$actual_ufw_rules"
 
@@ -234,11 +234,11 @@ assert_equal "Rocky: firewalld is enabled at boot" "enabled" \
 assert_equal "Rocky: the default zone is public" "public" \
   "$(on "$ROCKY" firewall-cmd --get-default-zone 2>&1)"
 assert_equal "Rocky: only the lab and public zones are active" "lab public" \
-  "$(on "$ROCKY" firewall-cmd --get-active-zones 2>/dev/null | grep -v '^ ' | sort | xargs)"
+  "$(on "$ROCKY" firewall-cmd --get-active-zones 2>/dev/null | grep -v '^ ' | LC_ALL=C sort | xargs)"
 
 expected_rocky_policy="$(
   printf '%s\n' \
-    "lab sources=$(printf '%s\n' "$lab_net4" "$lab_net6" | sort | xargs)" \
+    "lab sources=$(printf '%s\n' "$lab_net4" "$lab_net6" | LC_ALL=C sort | xargs)" \
     "lab services=http ssh" \
     "lab ports=" \
     "lab rich rules=" \
@@ -260,7 +260,7 @@ for machine in "$UBUNTU" "$ROCKY"; do
     "$(on "$machine" systemctl is-active nginx 2>&1)"
   assert_equal "$name: TCP 80 listens on every IPv4 and IPv6 address" \
     "0.0.0.0:80 [::]:80" \
-    "$(on "$machine" ss -Htln 'sport = :80' 2>/dev/null | awk '{ print $4 }' | sort | xargs)"
+    "$(on "$machine" ss -Htln 'sport = :80' 2>/dev/null | awk '{ print $4 }' | LC_ALL=C sort | xargs)"
 done
 
 for machine in "$UBUNTU" "$ROCKY"; do

@@ -73,10 +73,11 @@ carry a local machine path. The snapshot is refreshed at later milestones.
   ([01: nginx port conflict](docs/incidents/01-nginx-port-conflict.md),
   [02: deployment permission failure](docs/incidents/02-deployment-permission-failure.md),
   [04: multi-layer connectivity failure](docs/incidents/04-multi-layer-connectivity-failure.md))
-- Review of Labs 0, 1, 2 and 4: run on Saturday 12 December
+- Review of Labs 0, 1, 2 and 4: done on Saturday 12 December
   ([review](docs/reviews/2026-12-12-labs-0-1-2-4.md)); static checks and the
-  secret scan clean, the operational re-run on the Mac and the publish
-  decision pending
+  secret scan clean, every test passing on re-run after a test-ordering fix
+  in Lab 4, all four labs now `reviewed`; a clean public copy is published
+  as `linux-operations-lab`
 - Cloud resources: none
 
 The environment setup and initial checks were performed by a facilitating agent.
